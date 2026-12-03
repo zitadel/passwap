@@ -433,6 +433,79 @@ func TestHasher_Verify_implicit_default_rounds(t *testing.T) {
 	}
 }
 
+func TestHasher_Verify_configured_rounds(t *testing.T) {
+	const password = "password"
+	tests := []struct {
+		name    string
+		hasher  *Hasher
+		encoded string // when empty, the hasher's own hash of password is verified
+		want    verifier.Result
+	}{
+		{
+			name:   "256 default rounds, own hash",
+			hasher: New256(0, nil),
+			want:   verifier.OK,
+		},
+		{
+			name:   "512 default rounds, own hash",
+			hasher: New512(0, nil),
+			want:   verifier.OK,
+		},
+		{
+			name:   "512 rounds below min, own hash",
+			hasher: New512(500, nil),
+			want:   verifier.OK,
+		},
+		{
+			name:    "512 default rounds, explicit default in hash",
+			hasher:  New512(0, nil),
+			encoded: createHashString(true, password, RoundsDefault, true),
+			want:    verifier.OK,
+		},
+		{
+			name:    "512 default rounds, explicit non-default in hash",
+			hasher:  New512(0, nil),
+			encoded: createHashString(true, password, 10000, true),
+			want:    verifier.NeedUpdate,
+		},
+		{
+			name:    "512 rounds below min, explicit non-default in hash",
+			hasher:  New512(500, nil),
+			encoded: createHashString(true, password, 10000, true),
+			want:    verifier.NeedUpdate,
+		},
+		{
+			name:    "256 explicit rounds, implicit default in hash",
+			hasher:  New256(10000, nil),
+			encoded: createHashString(false, password, 0, false),
+			want:    verifier.NeedUpdate,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			encoded := tt.encoded
+			if encoded == "" {
+				var err error
+				encoded, err = tt.hasher.Hash(password)
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			got, err := tt.hasher.Verify(encoded, password)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != tt.want {
+				t.Errorf("Hasher.Verify(%q) = %s, want %s", encoded, got, tt.want)
+			}
+		})
+	}
+}
+
+func createHashString(is512 bool, password string, rounds int, includeRounds bool) string {
+	return string(createHash(is512, []byte(password), []byte("saltsaltsaltsalt"), rounds, includeRounds))
+}
+
 func TestHasher512(t *testing.T) {
 	h := New512(5000, nil)
 	hash, err := h.Hash("password")
