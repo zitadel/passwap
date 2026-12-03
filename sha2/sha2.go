@@ -312,7 +312,7 @@ func (h *Hasher) Verify(encoded, password string) (verifier.Result, error) {
 		return verifier.Fail, err
 	}
 
-	if h.rounds != c.rounds {
+	if calcRounds(h.rounds) != c.rounds {
 		return verifier.NeedUpdate, nil
 	}
 
