@@ -480,6 +480,18 @@ func TestHasher_Verify_configured_rounds(t *testing.T) {
 			encoded: createHashString(false, password, 0, false),
 			want:    verifier.NeedUpdate,
 		},
+		{
+			name:    "512 default rounds, sha256 hash",
+			hasher:  New512(0, nil),
+			encoded: createHashString(false, password, 0, false),
+			want:    verifier.NeedUpdate,
+		},
+		{
+			name:    "256 explicit rounds, sha512 hash with same rounds",
+			hasher:  New256(10000, nil),
+			encoded: createHashString(true, password, 10000, true),
+			want:    verifier.NeedUpdate,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
