@@ -367,9 +367,9 @@ Versions that also build are marked with :warning:.
 
 | Version | Supported          |
 | ------- | ------------------ |
-| <1.25   | :x:                |
-| 1.25    | :white_check_mark: |
+| <1.26   | :x:                |
 | 1.26    | :white_check_mark: |
+| 1.27    | :white_check_mark: |
 
 ## License
 
