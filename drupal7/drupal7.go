@@ -39,7 +39,7 @@ type checker struct {
 
 func parse(hash string) (*checker, error) {
 	if !strings.HasPrefix(hash, Identifier) {
-		return nil, errors.New("invalid identifier")
+		return nil, nil
 	}
 	if len(hash) != HashLength {
 		return nil, errors.New("invalid drupal hash length")
@@ -104,8 +104,11 @@ func NewVerifier(opts *ValidationOpts) *Verifier {
 
 func (v *Verifier) Validate(hash string) (verifier.Result, error) {
 	c, err := parse(hash)
-	if err != nil || c == nil {
+	if err != nil {
 		return verifier.Skip, fmt.Errorf("drupal7 parse: %w", err)
+	}
+	if c == nil {
+		return verifier.Skip, nil
 	}
 	if c.iterations < v.opts.MinIterations || c.iterations > v.opts.MaxIterations {
 		return verifier.Fail, &verifier.BoundsError{
@@ -122,8 +125,11 @@ func (v *Verifier) Validate(hash string) (verifier.Result, error) {
 // Verify checks if the given password matches the provided Drupal 7 password hash.
 func (v *Verifier) Verify(hash, password string) (verifier.Result, error) {
 	c, err := parse(hash)
-	if err != nil || c == nil {
+	if err != nil {
 		return verifier.Skip, fmt.Errorf("drupal7 parse: %w", err)
+	}
+	if c == nil {
+		return verifier.Skip, nil
 	}
 	return c.verify(password), nil
 }

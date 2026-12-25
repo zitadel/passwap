@@ -77,10 +77,9 @@ func TestVerifier_Validate(t *testing.T) {
 			want: verifier.OK,
 		},
 		{
-			name:    "invalid prefix",
-			args:    struct{ hash string }{hash: "$X$ECiTwp95d.CM.PorExdDeWcec0F1SeaEsf3Yon9RUcrhQy4Q7XX1"},
-			want:    verifier.Skip,
-			wantErr: true,
+			name: "invalid prefix",
+			args: struct{ hash string }{hash: "$X$ECiTwp95d.CM.PorExdDeWcec0F1SeaEsf3Yon9RUcrhQy4Q7XX1"},
+			want: verifier.Skip,
 		},
 		{
 			name:    "invalid length",
@@ -140,10 +139,19 @@ func TestVerifier_Verify(t *testing.T) {
 	}
 }
 
+func TestVerifyUnknownIdentifier(t *testing.T) {
+	result, err := NewVerifier(nil).Verify("$X$ECDgn4Og5K1g.zVRmF132EW0HfJZ5oaTBsw/roww5SWjwTEfZxqU", "irrelevant")
+	if err != nil {
+		t.Errorf("unexpected error: %v", err)
+	}
+	if result != verifier.Skip {
+		t.Errorf("expected Skip, got %v", result)
+	}
+}
+
 func TestVerifyMalformedHashes(t *testing.T) {
 	tests := []string{
 		"$S$E123456", // Too short
-		"$X$ECDgn4Og5K1g.zVRmF132EW0HfJZ5oaTBsw/roww5SWjwTEfZxqU",  // Invalid prefix
 		"$S$@CDgn4Og5K1g.zVRmF132EW0HfJZ5oaTBsw/roww5SWjwTEfZxqU",  // Invalid iteration character
 		"$S$ECDgn4Og5K1g.zVRmF132EW0HfJZ5oaTBsw/roww5SWjwTEfZxqUX", // Too long
 	}

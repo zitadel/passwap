@@ -2,7 +2,6 @@ package bcrypt
 
 import (
 	"bytes"
-	"errors"
 
 	"github.com/zitadel/passwap/verifier"
 	"golang.org/x/crypto/bcrypt"
@@ -49,7 +48,7 @@ type checker struct {
 func parse(encoded []byte) (*checker, error) {
 	encodedB := []byte(encoded)
 	if !hasBcryptVersion(encodedB) {
-		return nil, errors.New("not a bcrypt version")
+		return nil, nil
 	}
 	cost, err := bcrypt.Cost(encodedB)
 	if err != nil {

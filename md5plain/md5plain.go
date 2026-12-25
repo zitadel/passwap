@@ -12,6 +12,7 @@ import (
 	"crypto/subtle"
 	"encoding/hex"
 	"fmt"
+	"strings"
 
 	"github.com/zitadel/passwap/verifier"
 )
@@ -22,7 +23,16 @@ func NewVerifier() *Verifier {
 	return &Verifier{}
 }
 
+// hasIdentifier reports whether encoded starts with a dollar sign,
+// like the hashes of all other verifiers. It is never a plain md5 digest.
+func hasIdentifier(encoded string) bool {
+	return strings.HasPrefix(encoded, "$")
+}
+
 func (v *Verifier) Validate(digest string) (verifier.Result, error) {
+	if hasIdentifier(digest) {
+		return verifier.Skip, nil
+	}
 	_, err := hex.DecodeString(digest)
 	if err != nil {
 		return verifier.Skip, fmt.Errorf("md5plain parse: %w", err)
@@ -37,6 +47,9 @@ func (v *Verifier) Validate(digest string) (verifier.Result, error) {
 // Therefore it might be that Verify accepts any hex encoded string
 // but fails password verification.
 func (v *Verifier) Verify(digest, password string) (verifier.Result, error) {
+	if hasIdentifier(digest) {
+		return verifier.Skip, nil
+	}
 	decoded, err := hex.DecodeString(digest)
 	if err != nil {
 		return verifier.Skip, fmt.Errorf("md5plain parse: %w", err)
