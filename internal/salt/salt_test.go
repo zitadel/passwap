@@ -24,6 +24,11 @@ func TestNew(t *testing.T) {
 			wantErr: true,
 		},
 		{
+			name:    "zero size",
+			args:    args{strings.NewReader("insecuresalt"), 0},
+			wantErr: true,
+		},
+		{
 			name: "string reader",
 			args: args{strings.NewReader("insecuresalt"), 12},
 			want: []byte("insecuresalt"),
