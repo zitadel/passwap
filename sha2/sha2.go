@@ -198,14 +198,14 @@ type checker struct {
 }
 
 func parse(hash string) (*checker, error) {
+	if !strings.HasPrefix(hash, "$5$") && !strings.HasPrefix(hash, "$6$") {
+		return nil, nil
+	}
+
 	parts := strings.Split(hash, "$")
 	partsLen := len(parts) - 1
 	if partsLen < 3 || partsLen > 4 {
 		return nil, fmt.Errorf("invalid format")
-	}
-
-	if parts[1] != "5" && parts[1] != "6" {
-		return nil, fmt.Errorf("invalid identifier")
 	}
 
 	var checker checker

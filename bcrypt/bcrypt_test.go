@@ -184,10 +184,9 @@ func TestHasher_Validate(t *testing.T) {
 		wantErr bool
 	}{
 		{
-			name:    "not bcrypt",
-			args:    args{testvalues.ScryptEncoded},
-			want:    verifier.Skip,
-			wantErr: true,
+			name: "not bcrypt",
+			args: args{testvalues.ScryptEncoded},
+			want: verifier.Skip,
 		},
 		{
 			name:    "cost error",
@@ -244,11 +243,10 @@ func TestHasher_Verify(t *testing.T) {
 		wantErr bool
 	}{
 		{
-			name:    "not bcrypt",
-			fields:  fields{testvalues.BcryptCost},
-			args:    args{testvalues.ScryptEncoded, testvalues.Password},
-			want:    verifier.Skip,
-			wantErr: true,
+			name:   "not bcrypt",
+			fields: fields{testvalues.BcryptCost},
+			args:   args{testvalues.ScryptEncoded, testvalues.Password},
+			want:   verifier.Skip,
 		},
 		{
 			name:    "cost error",
@@ -369,10 +367,9 @@ func TestVerifier_Validate(t *testing.T) {
 		wantErr bool
 	}{
 		{
-			name:    "not bcrypt",
-			args:    args{testvalues.ScryptEncoded},
-			want:    verifier.Skip,
-			wantErr: true,
+			name: "not bcrypt",
+			args: args{testvalues.ScryptEncoded},
+			want: verifier.Skip,
 		},
 		{
 			name:    "cost error",

@@ -58,8 +58,13 @@ func TestVerifier_Validate(t *testing.T) {
 			wantErr: false,
 		},
 		{
-			name:    "malformed hash",
+			name:    "unknown identifier",
 			encoded: "$X$912345678WhEyvy1YWzT4647jzeOmo0",
+			want:    verifier.Skip,
+		},
+		{
+			name:    "malformed hash",
+			encoded: "$P$912345678",
 			want:    verifier.Skip,
 			wantErr: true,
 		},
@@ -128,11 +133,20 @@ func TestVerifier_Verify(t *testing.T) {
 	}
 }
 
+func TestVerifyUnknownIdentifier(t *testing.T) {
+	result, err := NewVerifier(nil).Verify("$X$912345678WhEyvy1YWzT4647jzeOmo0", "irrelevant")
+	if err != nil {
+		t.Errorf("unexpected error: %v", err)
+	}
+	if result != verifier.Skip {
+		t.Errorf("expected Skip, got %v", result)
+	}
+}
+
 func TestVerifyMalformedHashes(t *testing.T) {
 	test := []string{
-		"$P$712345678",                       // Too short
-		"$X$912345678WhEyvy1YWzT4647jzeOmo0", // Invalid prefix
-		"$P$912345678X@badSalt",              // Invalid salt chars
+		"$P$712345678",          // Too short
+		"$P$912345678X@badSalt", // Invalid salt chars
 	}
 
 	for _, hash := range test {

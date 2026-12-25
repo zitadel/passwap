@@ -161,6 +161,18 @@ func Test_calcRounds(t *testing.T) {
 	}
 }
 
+func Test_parse_unknownFormat(t *testing.T) {
+	for _, input := range []string{
+		"$2$rounds=10000$somesalt$hashvaluehere", // Other identifier
+		"invalidhash",                            // No identifier
+	} {
+		c, err := parse(input)
+		if c != nil || err != nil {
+			t.Errorf("parse(%q) = %v, %v, want nil, nil", input, c, err)
+		}
+	}
+}
+
 func Test_parse(t *testing.T) {
 	tests := []struct {
 		input   string
@@ -174,10 +186,8 @@ func Test_parse(t *testing.T) {
 		{"$5$saltvalue$hasheddata", false, RoundsDefault, "saltvalue", "hasheddata", false},
 		{"$6$salt$encodedhash", true, RoundsDefault, "salt", "encodedhash", false},
 		{"$5$rounds=20000$salt$hash", false, 20000, "salt", "hash", false},
-		{"$2$rounds=10000$somesalt$hashvaluehere", false, RoundsDefault, "", "", true},  // Invalid identiefier
 		{"$6$rounds=abc$salt$hash", false, RoundsDefault, "", "", true},                 // Invalid rounds
 		{"$6$salt", false, RoundsDefault, "", "", true},                                 // Missing encoded part
-		{"invalidhash", false, RoundsDefault, "", "", true},                             // Completely invalid format
 		{"$6$rounds=10000$some$salt$hashvaluehere", false, RoundsDefault, "", "", true}, // Too many $
 	}
 
@@ -292,8 +302,13 @@ func TestHasher_Validate(t *testing.T) {
 		wantErr bool
 	}{
 		{
-			name:    "parse error",
+			name:    "unknown format",
 			encoded: "totallywrongformat",
+			want:    verifier.Skip,
+		},
+		{
+			name:    "parse error",
+			encoded: "$6$salt",
 			want:    verifier.Skip,
 			wantErr: true,
 		},
@@ -367,8 +382,15 @@ func TestHasher_Verify(t *testing.T) {
 		wantErr  bool
 	}{
 		{
-			name:     "parse error",
+			name:     "unknown format",
 			encoded:  "totallywrongformat",
+			password: password,
+			rounds:   10000,
+			want:     verifier.Skip,
+		},
+		{
+			name:     "parse error",
+			encoded:  "$6$salt",
 			password: password,
 			rounds:   10000,
 			want:     verifier.Skip,
@@ -617,8 +639,13 @@ func TestVerifier_Validate(t *testing.T) {
 		wantErr bool
 	}{
 		{
-			name:    "parse error",
+			name:    "unknown format",
 			encoded: "totallywrongformat",
+			want:    verifier.Skip,
+		},
+		{
+			name:    "parse error",
+			encoded: "$6$salt",
 			want:    verifier.Skip,
 			wantErr: true,
 		},
@@ -706,8 +733,14 @@ func TestVerifier_Verify(t *testing.T) {
 		wantErr  bool
 	}{
 		{
-			name:     "parse error",
+			name:     "unknown format",
 			encoded:  "totallywrongformat",
+			password: password,
+			want:     verifier.Skip,
+		},
+		{
+			name:     "parse error",
+			encoded:  "$6$salt",
 			password: password,
 			want:     verifier.Skip,
 			wantErr:  true,

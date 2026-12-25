@@ -102,7 +102,7 @@ func parse(encoded string) (*checker, error) {
 	} else if strings.HasPrefix(encoded, IdentifierH) {
 		c.identifier = []byte(IdentifierH)
 	} else {
-		return nil, errors.New("invalid identifier")
+		return nil, nil
 	}
 
 	if len(encoded) != HashLength {
