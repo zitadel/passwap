@@ -137,7 +137,7 @@ func NewVerifier() *Verifier {
 func (v *Verifier) Validate(encoded string) (verifier.Result, error) {
 	c, err := parse(encoded)
 	if err != nil || c == nil {
-		return verifier.Skip, fmt.Errorf("md5 parse: %w", err)
+		return verifier.Skip, err
 	}
 	return verifier.OK, nil
 }

@@ -3,6 +3,7 @@ package md5
 import (
 	"bytes"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/zitadel/passwap/internal/testvalues"
@@ -110,6 +111,11 @@ func TestVerifier_Validate(t *testing.T) {
 			wantErr: true,
 		},
 		{
+			name: "not md5",
+			args: args{testvalues.ScryptEncoded, testvalues.Password},
+			want: verifier.Skip,
+		},
+		{
 			name: "success",
 			args: args{testvalues.MD5Encoded, testvalues.Password},
 			want: verifier.OK,
@@ -127,6 +133,18 @@ func TestVerifier_Validate(t *testing.T) {
 				t.Errorf("Verify() = %v, want %v", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestVerifier_Validate_errorPrefix(t *testing.T) {
+	const want = "md5 parse: "
+
+	_, err := NewVerifier().Validate("$1$foo")
+	if err == nil {
+		t.Fatal("Validate() error = nil, want a parse error")
+	}
+	if got := strings.Count(err.Error(), want); got != 1 {
+		t.Errorf("Validate() error = %q, contains %q %d times, want once", err, want, got)
 	}
 }
 
