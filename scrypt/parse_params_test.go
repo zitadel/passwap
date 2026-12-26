@@ -27,6 +27,17 @@ func TestParseParams(t *testing.T) {
 			want:    testParams,
 		},
 		{
+			name:    "linux crypt",
+			encoded: cryptScryptEncoded,
+			want: Params{
+				LN:      14,
+				R:       32,
+				P:       1,
+				KeyLen:  32,
+				SaltLen: uint32(len(cryptScryptSalt)),
+			},
+		},
+		{
 			name:    "other algorithm",
 			encoded: tv.Argon2idEncoded,
 			wantErr: verifier.ErrNoMatch,
