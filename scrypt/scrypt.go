@@ -71,11 +71,139 @@ type checker struct {
 	salt []byte
 }
 
-func parse(encoded string) (*checker, error) {
-	if !strings.HasPrefix(encoded, Prefix) && !strings.HasPrefix(encoded, Prefix_Linux) {
-		return nil, nil
+// crypt(5) scrypt format used by libxcrypt and libsodium:
+// $7$<params>$<hash>. The parameters are 11 to 97 characters of the
+// crypt-base64 alphabet: one character for log2(N), five for r, five for p
+// and the remaining characters are the salt, used as-is. The hash is 43
+// characters of crypt-base64, encoding the 32-byte key.
+const (
+	cryptAlphabet  = "./0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+	cryptParamsMin = 11
+	cryptParamsMax = 97
+	cryptHashLen   = 43
+)
+
+func cryptValue(c byte) (uint32, bool) {
+	i := strings.IndexByte(cryptAlphabet, c)
+	if i < 0 {
+		return 0, false
 	}
 
+	return uint32(i), true
+}
+
+// cryptUint decodes a crypt-base64 little-endian integer of up to 6 characters.
+func cryptUint(s string) (uint32, bool) {
+	var v uint32
+
+	for i := 0; i < len(s); i++ {
+		d, ok := cryptValue(s[i])
+		if !ok {
+			return 0, false
+		}
+
+		v |= d << (6 * i)
+	}
+
+	return v, true
+}
+
+// cryptDecode decodes crypt-base64 into bytes, three bytes per four characters,
+// least significant byte first (the encoding of crypt(3) and libsodium).
+func cryptDecode(s string) ([]byte, bool) {
+	out := make([]byte, 0, len(s)*3/4)
+
+	for i := 0; i < len(s); i += 4 {
+		group := s[i:min(i+4, len(s))]
+
+		v, ok := cryptUint(group)
+		if !ok {
+			return nil, false
+		}
+
+		for j := 0; j < len(group)*6/8; j++ {
+			out = append(out, byte(v>>(8*j)))
+		}
+	}
+
+	return out, true
+}
+
+func parse(encoded string) (*checker, error) {
+	switch {
+	case strings.HasPrefix(encoded, Prefix):
+		return parsePasslib(encoded)
+	case strings.HasPrefix(encoded, Prefix_Linux):
+		// Historic passwap accepted a passlib-style hash whose identifier was
+		// swapped to "7". Keep reading it; real $7$ hashes never contain '='.
+		if strings.HasPrefix(encoded, Prefix_Linux+"ln=") {
+			return parsePasslib(encoded)
+		}
+
+		return parseCrypt(encoded)
+	default:
+		return nil, nil
+	}
+}
+
+// parseCrypt parses the crypt(5) scrypt format written by libxcrypt and
+// libsodium, for example
+// $7$CU..../....TKWSZxrpRSty2YWxZHHII/$oe8xa8/RafF9rdlZdfOkxG0uVnB4enkzpRrWeGg.WJC.
+func parseCrypt(encoded string) (*checker, error) {
+	params, hash, found := strings.Cut(strings.TrimPrefix(encoded, Prefix_Linux), "$")
+	if !found {
+		return nil, fmt.Errorf("scrypt parse: input does not match format")
+	}
+
+	if len(params) < cryptParamsMin || len(params) > cryptParamsMax {
+		return nil, fmt.Errorf("scrypt parse: input does not match format")
+	}
+
+	if len(hash) != cryptHashLen {
+		return nil, fmt.Errorf("scrypt parse: input does not match format")
+	}
+
+	ln, ok := cryptValue(params[0])
+	if !ok {
+		return nil, fmt.Errorf("scrypt parse: input does not match format")
+	}
+
+	r, ok := cryptUint(params[1:6])
+	if !ok {
+		return nil, fmt.Errorf("scrypt parse: input does not match format")
+	}
+
+	p, ok := cryptUint(params[6:11])
+	if !ok {
+		return nil, fmt.Errorf("scrypt parse: input does not match format")
+	}
+
+	salt := params[11:]
+	for i := 0; i < len(salt); i++ {
+		if _, ok := cryptValue(salt[i]); !ok {
+			return nil, fmt.Errorf("scrypt parse: input does not match format")
+		}
+	}
+
+	key, ok := cryptDecode(hash)
+	if !ok || len(key) == 0 {
+		return nil, fmt.Errorf("scrypt parse: input does not match format")
+	}
+
+	return &checker{
+		Params: Params{
+			LN:      int(ln),
+			R:       int(r),
+			P:       int(p),
+			KeyLen:  len(key),
+			SaltLen: uint32(len(salt)),
+		},
+		hash: key,
+		salt: []byte(salt),
+	}, nil
+}
+
+func parsePasslib(encoded string) (*checker, error) {
 	var (
 		id   string
 		salt string

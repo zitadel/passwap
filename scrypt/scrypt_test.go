@@ -65,6 +65,30 @@ func Test_parse(t *testing.T) {
 				salt:   []byte(tv.Salt),
 			},
 		},
+		{
+			name:    "linux crypt",
+			encoded: cryptScryptEncoded,
+			want: &checker{
+				Params: Params{LN: 14, R: 32, P: 1, KeyLen: 32, SaltLen: uint32(len(cryptScryptSalt))},
+				hash:   cryptScryptHash,
+				salt:   []byte(cryptScryptSalt),
+			},
+		},
+		{
+			name:    "linux crypt too short",
+			encoded: "$7$CU...$oe8xa8/RafF9rdlZdfOkxG0uVnB4enkzpRrWeGg.WJC",
+			wantErr: true,
+		},
+		{
+			name:    "linux crypt bad hash length",
+			encoded: strings.TrimSuffix(cryptScryptEncoded, "C"),
+			wantErr: true,
+		},
+		{
+			name:    "linux crypt bad character",
+			encoded: strings.Replace(cryptScryptEncoded, "$7$C", "$7$=", 1),
+			wantErr: true,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -526,5 +550,37 @@ func TestVerifier_Verify(t *testing.T) {
 				t.Errorf("Verify() = %v, want %v", got, tt.want)
 			}
 		})
+	}
+}
+
+// cryptScryptEncoded is a Linux $7$ hash from libxcrypt 4.4:
+// crypt("password", crypt_gensalt("$7$", 0, NULL, 0)) with N=2^14, r=32, p=1.
+const (
+	cryptScryptEncoded = `$7$CU..../....TKWSZxrpRSty2YWxZHHII/$oe8xa8/RafF9rdlZdfOkxG0uVnB4enkzpRrWeGg.WJC`
+	cryptScryptSalt    = `TKWSZxrpRSty2YWxZHHII/`
+)
+
+var cryptScryptHash = []byte{
+	0xb4, 0xaa, 0xf4, 0xa6, 0x12, 0x74, 0xe6, 0x1a, 0x2d, 0x77, 0x1a, 0x97,
+	0xe9, 0xaa, 0xc1, 0xbd, 0x24, 0xe8, 0xe1, 0xdc, 0x18, 0xea, 0x0c, 0xff,
+	0x75, 0x77, 0x8b, 0xaa, 0xc4, 0x02, 0x62, 0xe5,
+}
+
+func TestLinuxCrypt(t *testing.T) {
+	v := NewVerifier(nil)
+	got, err := v.Verify(cryptScryptEncoded, "password")
+	if err != nil {
+		t.Fatalf("Verify() error = %v", err)
+	}
+	if got != verifier.OK {
+		t.Errorf("Verify() = %v, want OK", got)
+	}
+
+	got, err = v.Verify(cryptScryptEncoded, "wrong")
+	if err != nil {
+		t.Fatalf("Verify() error = %v", err)
+	}
+	if got != verifier.Fail {
+		t.Errorf("Verify() = %v, want Fail", got)
 	}
 }
